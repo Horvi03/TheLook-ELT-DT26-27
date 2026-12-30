@@ -60,3 +60,49 @@ V ukážke bola navrhnutá **schéma hviezdy (star schema)** podľa Kimballovej 
 - **Primárny kľúč**: `order_item_id`
 - **Cudzie kľúče**: `customer_id`, `product_id`, `center_id`, `status_id`, `date_id`, `time_id`
 - **Metriky**: `sale_price` (predajná cena položky) a `profit` (zisk, vypočítaný ako rozdiel predajnej a nákupnej ceny)
+
+---
+## **3. ELT proces pomocou DBT**
+ETL proces pozostáva z troch hlavných fáz: `extrahovanie` (Extract), `načítanie` (Load) a `transformácia` (Transform). Tento proces bol implementovaný pomocou DBT s cieľom pripraviť zdrojové dáta zo staging vrstvy do viacdimenzionálneho modelu vhodného na analýzu a vizualizáciu. Pomocou DBT bol vytvorený tento projekt, ktorý má nasledovnú štruktúru:
+
+```text
+thelook_dbt/
+├── dbt_project.yml                # hlavný konfiguračný súbor projektu a materializácií
+├── analyses/                      # priečinok obsahujúci analytické grafy vyexportované z pgAdmin
+│   ├── analytic_queries.sql       # SQL súbor obsahujúci analytické príkazy spúšťané cez Query Builder
+├── models/                        # SQL modely pre silver a gold vrstvu a reportovanie
+│   ├── sources.yml                # konfiguračný súbor pre informáciu o zdrojových údajoch
+│   ├── schema.yml                 # konfiguračný súbor pre testovanie atribútov dimenzií a tabuľky faktov
+│   ├── staging/                   # silver vrstva pozostávajúca z staging modelov
+│   ├── marts/                     # gold vrstva obsahujúca dimenzie a faktovú tabuľku
+│   └── reporting/                 # dbt reporting modely
+└── ingestion/                     # priečinok obsahujúci SQL import zdrojových dát do bronze vrstvy pomocou príkazu \COPY
+    └── data/                      # zdrojové CSV súbory
+```
+
+V modeloch používame `source()` na pomenovanie zdrojových bronze tabuliek a `ref()` na odkazovanie medzi DBT modelmi. 
+
+---
+### **3.1 Extract (Extrahovanie dát)**
+Dáta zo zdrojového datasetu (formát `.csv`) boli nahraté do priečinka `ingestion/data`. Súbory majú podobnú štruktúru, kde oddeľovačom je **čiarka**.
+Súbor `events.csv` v repozitári obsahuje prvých iba __100 000__ riadkov pôvodného datasetu (úplný súbor má 366 MB a presahuje limit GitHubu 100 MB, takže nám ho nedovolí na GitHub pushnúť). Tabuľka `events` sa v dimenzionálnom modeli nepoužíva, takže nemá vplyv na fakt ani dimenzie.
+
+---
+### **3.2 Load (Načítanie dát)**
+
+Dáta zo zdrojového datasetu (formát `.csv`) boli nahraté do Postgre databázy s názvom `thelook_dbt` prostredníctvom SQL súboru `ingestion/ingestion.sql`, čím vznikla schema `bronze`. Pre každý zdrojový súbor vznikla jedna tabuľka (`users`, `products`, `distribution_centers`, `inventory_items`, `orders`, `order_items`, `events`) a naplnená bola príkazom `\COPY`. Pre každú tabuľku sme použili podobný príkaz:
+
+```sql
+\COPY bronze.users (id, first_name, last_name, email, age, gender, state, street_address, postal_code, city, country, latitude, longitude, traffic_source, created_at)
+FROM 'ingestion/data/users.csv'
+WITH (FORMAT CSV, DELIMITER ',', HEADER TRUE)
+```
+
+Klientsky príkaz `\COPY` bol spustený cez **`psql`** z koreňa projektu:
+
+#### Príkaz spustenia:
+```bash
+psql -h localhost -U postgres -d thelook_dbt -f ingestion/ingestion.sql
+```
+
+Všetky stĺpce v bronze vrstve sú typu `TEXT`, aby sa pri načítaní žiadna hodnota nestratila ani nezlyhala na type. Pretypovanie na `INT`, `NUMERIC` a `TIMESTAMP` sa robí až v staging vrstve. Stĺpce `_source_file` a `_loaded_at` slúžia ako základné technické metadáta načítania (z ktorého súboru a kedy riadok pochádza). Skript je opakovane spustiteľný, pretože pred načítaním tabuľky vyprázdni (`TRUNCATE`) v rámci jednej transakcie, takže opakované spustenie dáta nezdvojí.
