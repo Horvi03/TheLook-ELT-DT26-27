@@ -1,0 +1,17 @@
+name: thelook_dbt
+version: "1.0.0"
+config-version: 2
+profile: thelook_dbt
+
+model-paths: ["models"]
+analysis-paths: ["analyses"]
+macro-paths: ["macros"]
+
+models:
+  thelook_dbt:
+    staging:
+      +materialized: view
+      +schema: silver
+    marts:
+      +materialized: table
+      +schema: gold
