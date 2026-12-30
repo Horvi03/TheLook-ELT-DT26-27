@@ -434,4 +434,4 @@ ORDER BY avg_days_to_deliver;
 
 ---
 
-**Autori:** Janka Pecuchová a Ľubomír Benko
+**Autori:** Martin Horváth a Adrián Čiffáry
