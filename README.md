@@ -35,3 +35,28 @@ Zdrojové dáta sú usporiadané v relačnom modeli, ktorý je znázornený na *
 
 ---
 ## **2 Dimenzionálny model**
+
+V ukážke bola navrhnutá **schéma hviezdy (star schema)** podľa Kimballovej metodológie, ktorá obsahuje 1 tabuľku faktov **`fact_orders`**, ktorá je prepojená s nasledujúcimi 6 dimenziami:
+- **`dim_customer`** - demografické a geografické údaje o zákazníkoch a zdroj, z ktorého zákazník prišiel (traffic_source)
+- **`dim_product`** - údaje o produktoch
+- **`dim_distribution_center`** - distribučné centrá, z ktorých sa tovar expeduje (názov a poloha)
+- **`dim_order_status`** - stavy položiek objednávky
+- **`dim_date`** - kalendárne údaje o dni predaja (deň, mesiac, rok, štvrťrok, názov dňa a mesiaca)
+- **`dim_time`** - časové údaje (hodina, minúta, sekunda, časť dňa)
+
+Štruktúra hviezdicového modelu je znázornená na diagrame nižšie. Diagram ukazuje prepojenia medzi faktovou tabuľkou a dimenziami, čo zjednodušuje pochopenie a implementáciu modelu. V projekte používame vrstevnú architektúru Bronze → Silver → Gold → Reporting.
+
+<p align="center">
+  <img src="TheLook_star_schema.png" alt="Star Schema">
+  <br>
+  <em>Obrázok 2 Schéma hviezdy pre TheLook Ecommerce</em>
+</p>
+
+### **SCD Typy**:
+- **Typ 0** majú dim_date, dim_time a dim_order_status. Ide o číselníky, ktorých atribúty sa po vytvorení nemenia (kalendárne a časové údaje sú pevné a zoznam stavov je malý a stabilný). Zmena stavu konkrétnej položky objednávky sa eviduje vo faktovej tabuľke, nie v dimenzii.
+- **Typ 1** (stará hodnota sa prepíše) majú dim_customer, dim_product a dim_distribution_center. Zdrojové dáta neobsahujú históriu zmien, takže pri zmene adresy, ceny alebo polohy sa hodnota jednoducho prepíše a história sa neudržiava.
+
+### **Faktová tabuľka fact_order_items**
+- **Primárny kľúč**: order_item_id
+- **Cudzie kľúče**: customer_id, product_id, center_id, status_id, date_id, time_id
+- **Metriky**: sale_price (predajná cena položky) a profit (zisk, vypočítaný ako rozdiel predajnej a nákupnej ceny)
