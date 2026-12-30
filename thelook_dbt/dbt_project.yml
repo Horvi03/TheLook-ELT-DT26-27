@@ -15,3 +15,6 @@ models:
     marts:
       +materialized: table
       +schema: gold
+    reporting:
+      +materialized: table
+      +schema: reporting
