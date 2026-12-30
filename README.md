@@ -431,3 +431,7 @@ ORDER BY avg_days_to_deliver;
   <br>
   <em>Graf 6 Priemerná doba doručenia podľa distribučného centra</em>
 </p>
+
+---
+
+**Autori:** Janka Pecuchová a Ľubomír Benko
