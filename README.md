@@ -127,7 +127,7 @@ ORDER BY month_start;
 ```
 
 <p align="center">
-  <img src="analyses/rpt_monthly_sales.png" alt="Graf 1">
+  <img src="thelook_dbt/analyses/rpt_monthly_sales.png" alt="Graf 1">
   <br>
   <em>Graf 1 Vývoj tržieb a zisku podľa mesiacov</em>
 </p>
@@ -144,7 +144,7 @@ LIMIT 10;
 ```
 
 <p align="center">
-  <img src="analyses/rpt_category_sales.png" alt="Graf 2">
+  <img src="thelook_dbt/analyses/rpt_category_sales.png" alt="Graf 2">
   <br>
   <em>Graf 2 Tržby podľa produktových kategórií</em>
 </p>
@@ -161,7 +161,7 @@ LIMIT 10;
 ```
 
 <p align="center">
-  <img src="analyses/rpt_country_sales.png" alt="Graf 3">
+  <img src="thelook_dbt/analyses/rpt_country_sales.png" alt="Graf 3">
   <br>
   <em>Graf 3 Tržby podľa krajín</em>
 </p>
@@ -177,7 +177,7 @@ ORDER BY share_pct DESC;
 ```
 
 <p align="center">
-  <img src="analyses/rpt_order_status.png" alt="Graf 4">
+  <img src="thelook_dbt/analyses/rpt_order_status.png" alt="Graf 4">
   <br>
   <em>Graf 4 Podiel stavov položiek objednávok</em>
 </p>
@@ -193,7 +193,7 @@ ORDER BY revenue DESC;
 ```
 
 <p align="center">
-  <img src="analyses/rpt_traffic_source_sales.png" alt="Graf 5">
+  <img src="thelook_dbt/analyses/rpt_traffic_source_sales.png" alt="Graf 5">
   <br>
   <em>Graf 5 Tržby podľa zdroja návštevnosti</em>
 </p>
@@ -209,7 +209,7 @@ ORDER BY avg_days_to_deliver;
 ```
 
 <p align="center">
-  <img src="analyses/rpt_delivery_by_center.png" alt="Graf 6">
+  <img src="thelook_dbt/analyses/rpt_delivery_by_center.png" alt="Graf 6">
   <br>
   <em>Graf 6 Priemerná doba doručenia podľa distribučného centra</em>
 </p>
