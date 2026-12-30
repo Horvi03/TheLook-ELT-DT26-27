@@ -106,3 +106,110 @@ psql -h localhost -U postgres -d thelook_dbt -f ingestion/ingestion.sql
 ```
 
 Všetky stĺpce v bronze vrstve sú typu `TEXT`, aby sa pri načítaní žiadna hodnota nestratila ani nezlyhala na type. Pretypovanie na `INT`, `NUMERIC` a `TIMESTAMP` sa robí až v staging vrstve. Stĺpce `_source_file` a `_loaded_at` slúžia ako základné technické metadáta načítania (z ktorého súboru a kedy riadok pochádza). Skript je opakovane spustiteľný, pretože pred načítaním tabuľky vyprázdni (`TRUNCATE`) v rámci jednej transakcie, takže opakované spustenie dáta nezdvojí.
+
+---
+## **4. Analytické reporty a vizualizácia dát v pgAdmin**
+
+V tomto projekte bolo pripravených **šesť dbt reportingových modelov** (`models/reporting/`), ktoré pri `dbt run` vznikajú ako tabuľky v schéme `public_reporting`. Všetky dotazy spúšťané v Query Tool v pgAdmin sa nachádzajú v `analyses/analytic_queries.sql`, exportované grafy sa nachádzajú v priečinku `analyses/`. Dotazy boli spustené jednotlivo v pgAdmin a následne vizualizované cez **Graph Visualiser** a exportované ako obrázok.
+
+---
+### **Graf 1: Vývoj tržieb a zisku podľa mesiacov**
+Táto vizualizácia zobrazuje mesačné tržby a zisk od roku 2019 do mája 2022. Z čiarového grafu je vidieť, že tržby aj zisk dlhodobo rastú, pričom rast sa v roku 2022 výrazne zrýchľuje. Zisk sleduje tržby a tvorí približne polovicu z nich. Najvyššie hodnoty dosahuje máj 2022 (približne 1,06 mil. tržieb a 0,55 mil. zisku). Posledný mesiac (jún 2022) je z grafu vynechaný, pretože dáta končia 12. 6. 2022 a neúplný mesiac by pôsobil ako prudký pokles predaja. Na osi X sa kvôli čitateľnosti zobrazuje každý druhý mesiac, graf však obsahuje hodnoty za všetky mesiace.
+
+```sql
+SELECT month_start, revenue, profit
+FROM public_reporting.rpt_monthly_sales
+WHERE month_start < (
+    SELECT DATE_TRUNC('month', MAX(created_at))
+    FROM public_silver.stg_order_items
+)
+ORDER BY month_start;
+```
+
+<p align="center">
+  <img src="analyses/rpt_monthly_sales.png" alt="Graf 1">
+  <br>
+  <em>Graf 1 Vývoj tržieb a zisku podľa mesiacov</em>
+</p>
+
+---
+### **Graf 2: Tržby podľa produktových kategórií**
+Táto vizualizácia zobrazuje desať produktových kategórií s najvyššími tržbami. Najvyššie tržby majú kategórie `Outerwear & Coats` (približne 1,3 mil.) a `Jeans` (približne 1,25 mil.), ktoré spolu tvoria približne tretinu tržieb zobrazených kategórií. Nasleduje `Sweaters` (približne 0,85 mil.). Ostatné kategórie, od `Swim` po `Dresses`, majú tržby v rozmedzí približne 0,45 až 0,65 mil. a medzi sebou sa líšia len málo.
+
+```sql
+SELECT category, revenue
+FROM public_reporting.rpt_category_sales
+ORDER BY revenue DESC
+LIMIT 10;
+```
+
+<p align="center">
+  <img src="analyses/rpt_category_sales.png" alt="Graf 2">
+  <br>
+  <em>Graf 2 Tržby podľa produktových kategórií</em>
+</p>
+
+---
+### **Graf 3: Tržby podľa krajín**
+Táto vizualizácia zobrazuje desať krajín s najvyššími tržbami. Najvyššie tržby pochádzajú z `China` (približne 3,65 mil.), nasleduje `United States` (približne 2,4 mil.) a `Brasil` (približne 1,6 mil.). Tieto tri krajiny tvoria väčšinu tržieb zobrazených krajín. Ostatné krajiny (`South Korea`, `France`, `United Kingdom`, `Germany`, `Spain`) majú tržby približne 0,4 až 0,6 mil. a najnižšie tržby medzi zobrazenými majú `Japan` a `Australia` (približne 0,25 mil.).
+
+```sql
+SELECT country, revenue
+FROM public_reporting.rpt_country_sales
+ORDER BY revenue DESC
+LIMIT 10;
+```
+
+<p align="center">
+  <img src="analyses/rpt_country_sales.png" alt="Graf 3">
+  <br>
+  <em>Graf 3 Tržby podľa krajín</em>
+</p>
+
+---
+### **Graf 4: Podiel stavov položiek objednávok**
+Táto vizualizácia zobrazuje, v akých stavoch sa nachádzajú položky objednávok. Z koláčového grafu vidno, že najväčší podiel majú položky v stave `Shipped`, nasledujú `Complete` a `Processing`. Zrušené položky (`Cancelled`) tvoria približne 15 % a vrátené (`Returned`) približne 10 %. Približne štvrtina položiek teda skončila zrušením alebo vrátením.
+
+```sql
+SELECT status_name, share_pct
+FROM public_reporting.rpt_order_status
+ORDER BY share_pct DESC;
+```
+
+<p align="center">
+  <img src="analyses/rpt_order_status.png" alt="Graf 4">
+  <br>
+  <em>Graf 4 Podiel stavov položiek objednávok</em>
+</p>
+
+---
+### **Graf 5: Tržby podľa zdroja návštevnosti**
+Táto vizualizácia zobrazuje, ktorý zdroj návštevnosti (`traffic_source`) privádza zákazníkov s najvyššími tržbami. S veľkým odstupom vedie zdroj `Search` (približne 7,5 mil.), ktorý prináša približne 70 % všetkých tržieb. Nasledujú `Organic` (približne 1,6 mil.), `Facebook` (približne 0,6 mil.), `Email` (približne 0,5 mil.) a `Display` (približne 0,4 mil.). Z grafu vyplýva, že predaj je výrazne závislý od vyhľadávania.
+
+```sql
+SELECT traffic_source, revenue
+FROM public_reporting.rpt_traffic_source_sales
+ORDER BY revenue DESC;
+```
+
+<p align="center">
+  <img src="analyses/rpt_traffic_source_sales.png" alt="Graf 5">
+  <br>
+  <em>Graf 5 Tržby podľa zdroja návštevnosti</em>
+</p>
+
+---
+### **Graf 6: Priemerná doba doručenia podľa distribučného centra**
+Táto vizualizácia zobrazuje priemernú dobu doručenia položiek objednávok podľa distribučného centra a slúži ako kontrola, že doručovanie funguje vo všetkých centrách. Zo stĺpcového grafu vidno, že všetkých 10 centier doručuje v priemere približne za 3 dni a rozdiely medzi nimi sú minimálne. Najrýchlejšie je centrum `New Orleans LA` a najpomalšie `Houston TX`. Výkon logistiky teda nezávisí od distribučného centra a doručovanie je v rámci siete vyrovnané.
+
+```sql
+SELECT center_name, avg_days_to_deliver
+FROM public_reporting.rpt_delivery_by_center
+ORDER BY avg_days_to_deliver;
+```
+
+<p align="center">
+  <img src="analyses/rpt_delivery_by_center.png" alt="Graf 6">
+  <br>
+  <em>Graf 6 Priemerná doba doručenia podľa distribučného centra</em>
+</p>
